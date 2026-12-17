@@ -320,14 +320,7 @@ Workflow: start with list_workspaces → pick a workspace → list_documents →
               {keys.map((k) => (
                 <div key={k.id} className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-gray-900 truncate">{k.name}</span>
-                      {!k.is_active && (
-                        <span className="text-xs rounded-full bg-red-100 text-red-600 px-2 py-0.5 font-medium">
-                          {t("revoked")}
-                        </span>
-                      )}
-                    </div>
+                    <span className="text-sm font-medium text-gray-900 truncate block">{k.name}</span>
                     <code className="text-xs font-mono text-gray-400">{k.key_prefix}...</code>
                     <div className="mt-0.5 flex flex-wrap gap-x-4 text-xs text-gray-400">
                       <span>{t("created")}: {fmt(k.created_at)}</span>
@@ -337,15 +330,13 @@ Workflow: start with list_workspaces → pick a workspace → list_documents →
                       )}
                     </div>
                   </div>
-                  {k.is_active && (
-                    <button
-                      onClick={() => handleRevoke(k.id)}
-                      disabled={revoking === k.id}
-                      className="shrink-0 rounded-lg border border-red-200 px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 disabled:opacity-50 transition-colors"
-                    >
-                      {revoking === k.id ? t("revoking") : t("revoke")}
-                    </button>
-                  )}
+                  <button
+                    onClick={() => handleRevoke(k.id)}
+                    disabled={revoking === k.id}
+                    className="shrink-0 rounded-lg border border-red-200 px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 disabled:opacity-50 transition-colors"
+                  >
+                    {revoking === k.id ? t("revoking") : t("revoke")}
+                  </button>
                 </div>
               ))}
             </div>

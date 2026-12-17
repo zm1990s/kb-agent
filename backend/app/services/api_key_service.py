@@ -67,7 +67,7 @@ async def create_api_key(
 async def list_api_keys(session: AsyncSession, *, user_id: uuid.UUID) -> list[ApiKey]:
     result = await session.execute(
         select(ApiKey)
-        .where(ApiKey.user_id == user_id)
+        .where(ApiKey.user_id == user_id, ApiKey.is_active.is_(True))
         .order_by(ApiKey.created_at.desc())
     )
     return list(result.scalars().all())
@@ -76,11 +76,11 @@ async def list_api_keys(session: AsyncSession, *, user_id: uuid.UUID) -> list[Ap
 async def revoke_api_key(
     session: AsyncSession, *, key_id: uuid.UUID, user_id: uuid.UUID
 ) -> None:
-    """Deactivate an API key.  Raises ValueError if not found or not owned by user."""
+    """Hard-delete an API key.  Raises ValueError if not found or not owned by user."""
     api_key = await session.get(ApiKey, key_id)
     if api_key is None or api_key.user_id != user_id:
         raise ValueError("API key not found")
-    api_key.is_active = False
+    await session.delete(api_key)
     await session.commit()
 
 
