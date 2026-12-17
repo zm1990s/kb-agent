@@ -133,8 +133,10 @@ async def get_download_events(
         await session.execute(
             select(
                 UsageEvent.created_at,
+                UsageEvent.user_id,
                 User.email,
                 UsageEvent.meta["document_id"].as_string().label("document_id"),
+                UsageEvent.meta["source"].as_string().label("source"),
                 Document.title,
             )
             .outerjoin(User, User.id == UsageEvent.user_id)
@@ -153,9 +155,10 @@ async def get_download_events(
         "items": [
             {
                 "created_at": r.created_at.isoformat(),
-                "email": r.email or "(匿名)",
+                "email": r.email or "—",
                 "document_id": r.document_id,
-                "document_title": r.title or "(文档已删除)",
+                "document_title": r.title or "(deleted)",
+                "source": r.source or "web",
             }
             for r in rows
         ],

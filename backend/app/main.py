@@ -14,6 +14,7 @@ from starlette.responses import Response
 from app.api import (
     admin,
     admin_sso,
+    api_keys,
     auth,
     cases,
     categories,
@@ -29,6 +30,7 @@ from app.api import (
     whatsnew,
     workspaces,
 )
+from app.mcp import server as mcp_server
 from app.core.db import SessionLocal, get_session
 from app.core.logging_setup import configure_logging
 from app.models.sso import SsoClient
@@ -142,6 +144,8 @@ app.include_router(icons.router)
 app.include_router(cases.router)
 app.include_router(resources.router)
 app.include_router(scheduled_tasks.router)
+app.include_router(api_keys.router)
+app.include_router(mcp_server.router)
 
 
 @app.get("/health")

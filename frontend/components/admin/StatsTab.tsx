@@ -274,6 +274,7 @@ interface DownloadItem {
   email: string;
   document_id: string;
   document_title: string;
+  source?: string;
 }
 interface DownloadList { total: number; items: DownloadItem[]; }
 
@@ -541,6 +542,7 @@ export default function StatsTab() {
                   <thead className="bg-gray-50 text-xs text-gray-500">
                     <tr>
                       <th className="px-4 py-2 text-left">{t("col_time")}</th>
+                      <th className="px-4 py-2 text-left">{t("col_source")}</th>
                       <th className="px-4 py-2 text-left">{t("col_email")}</th>
                       <th className="px-4 py-2 text-left">{t("col_doc")}</th>
                     </tr>
@@ -549,8 +551,19 @@ export default function StatsTab() {
                     {dlData.items.map((item, i) => (
                       <tr key={i} className="hover:bg-gray-50">
                         <td className="px-4 py-2 text-xs text-gray-500 whitespace-nowrap">{fmtTime(item.created_at)}</td>
+                        <td className="px-4 py-2">
+                          {item.source === "mcp" ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-700">
+                              AI
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">
+                              {t("source_human")}
+                            </span>
+                          )}
+                        </td>
                         <td className="px-4 py-2 font-mono text-xs">{item.email}</td>
-                        <td className={`px-4 py-2 text-xs ${!item.document_title || item.document_title === t("deleted_doc") ? "text-gray-400 italic" : ""}`}>
+                        <td className={`px-4 py-2 text-xs ${!item.document_title || item.document_title === "(deleted)" ? "text-gray-400 italic" : ""}`}>
                           {item.document_title}
                         </td>
                       </tr>

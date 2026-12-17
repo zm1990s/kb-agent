@@ -17,7 +17,7 @@ interface Branding {
 }
 
 type Tab = "workspaces" | "users" | "general" | "prompts" | "ai_engine";
-type GeneralSection = "branding" | "domains" | "whatsnew" | "suggested" | "email_verification" | "chat_retention" | "security" | "storage" | "smtp" | "case_workspace" | "sso";
+type GeneralSection = "branding" | "domains" | "whatsnew" | "suggested" | "email_verification" | "chat_retention" | "security" | "storage" | "smtp" | "case_workspace" | "sso" | "mcp";
 
 interface Props {
   // null = admin（全部可见）；Record = 普通用户权限表
@@ -54,6 +54,9 @@ export default function SystemSettings({ perms }: Props) {
   const [brandingMsg, setBrandingMsg] = useState<string | null>(null);
   const [requireEmailVerification, setRequireEmailVerification] = useState(false);
   const [emailVerificationMsg, setEmailVerificationMsg] = useState<string | null>(null);
+  const [mcpEnabled, setMcpEnabled] = useState(false);
+  const [mcpDescription, setMcpDescription] = useState("");
+  const [mcpMsg, setMcpMsg] = useState<string | null>(null);
   const [smtpHost, setSmtpHost] = useState("");
   const [smtpPort, setSmtpPort] = useState(587);
   const [smtpUser, setSmtpUser] = useState("");
@@ -133,6 +136,14 @@ export default function SystemSettings({ perms }: Props) {
     } catch { /* 非 admin 正常 */ }
   }, []);
 
+  const loadMcpConfig = useCallback(async () => {
+    try {
+      const d = await api.get<{ mcp_enabled: boolean; description: string }>("/settings/mcp");
+      setMcpEnabled(d.mcp_enabled);
+      setMcpDescription(d.description ?? "");
+    } catch { /* non-admin, normal */ }
+  }, []);
+
   const loadSmtpConfig = useCallback(async () => {
     try {
       const d = await api.get<{
@@ -178,7 +189,8 @@ export default function SystemSettings({ perms }: Props) {
     loadRuntimeConfig();
     loadSmtpConfig();
     loadCaseWorkspace();
-  }, [loadDomains, loadBranding, loadWnSchedule, loadSuggestedQuestions, loadEmailVerification, loadRetention, loadRuntimeConfig, loadSmtpConfig, loadCaseWorkspace]);
+    loadMcpConfig();
+  }, [loadDomains, loadBranding, loadWnSchedule, loadSuggestedQuestions, loadEmailVerification, loadRetention, loadRuntimeConfig, loadSmtpConfig, loadCaseWorkspace, loadMcpConfig]);
 
   async function addDomain(e: React.FormEvent) {
     e.preventDefault();
@@ -278,6 +290,30 @@ export default function SystemSettings({ perms }: Props) {
       await api.put("/settings/email-verification", { require_email_verification: enabled });
       setRequireEmailVerification(enabled);
       setEmailVerificationMsg(enabled ? t("email_verification_enabled") : t("email_verification_disabled"));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t("save_failed"));
+    }
+  }
+
+  async function toggleMcp(enabled: boolean) {
+    setError(null);
+    setMcpMsg(null);
+    try {
+      await api.put("/settings/mcp", { mcp_enabled: enabled });
+      setMcpEnabled(enabled);
+      setMcpMsg(enabled ? t("mcp_enabled_msg") : t("mcp_disabled_msg"));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t("save_failed"));
+    }
+  }
+
+  async function saveMcpDescription(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setMcpMsg(null);
+    try {
+      await api.put("/settings/mcp", { description: mcpDescription });
+      setMcpMsg(t("mcp_description_saved"));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t("save_failed"));
     }
@@ -410,6 +446,7 @@ export default function SystemSettings({ perms }: Props) {
                 ["storage", t("setting_storage")],
                 ["case_workspace", t("setting_case_workspace")],
                 ["sso", t("setting_sso")],
+                ["mcp", t("setting_mcp")],
               ] as [GeneralSection, string][]
             ).map(([key, label]) => (
               <button
@@ -823,6 +860,49 @@ export default function SystemSettings({ perms }: Props) {
           )}
 
           {activeSetting === "sso" && <SSOSettings />}
+
+          {/* MCP Server 开关 + 描述 */}
+          {activeSetting === "mcp" && (
+          <section className="rounded border bg-white p-4 space-y-5">
+            <div>
+              <h2 className="mb-1 text-sm font-medium">{t("mcp_title")}</h2>
+              <p className="mb-3 text-xs text-gray-400">{t("mcp_desc")}</p>
+              <label className="flex cursor-pointer items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={mcpEnabled}
+                  onChange={(e) => toggleMcp(e.target.checked)}
+                  className="h-4 w-4 rounded border-gray-300 accent-blue-600"
+                />
+                <span className="text-sm text-gray-700">
+                  {mcpEnabled ? t("mcp_on") : t("mcp_off")}
+                </span>
+              </label>
+            </div>
+
+            <div className="border-t pt-4">
+              <h3 className="mb-1 text-sm font-medium">{t("mcp_description_title")}</h3>
+              <p className="mb-2 text-xs text-gray-400">{t("mcp_description_hint")}</p>
+              <form onSubmit={saveMcpDescription} className="space-y-2">
+                <textarea
+                  value={mcpDescription}
+                  onChange={(e) => setMcpDescription(e.target.value)}
+                  rows={8}
+                  placeholder={t("mcp_description_placeholder")}
+                  className="w-full rounded border border-gray-300 px-3 py-2 text-sm text-gray-800 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 resize-y font-mono"
+                />
+                <button
+                  type="submit"
+                  className="rounded bg-blue-600 px-4 py-1.5 text-sm text-white hover:bg-blue-700 transition-colors"
+                >
+                  {t("mcp_description_save")}
+                </button>
+              </form>
+            </div>
+
+            {mcpMsg && <p className="text-xs text-green-600">{mcpMsg}</p>}
+          </section>
+          )}
 
           {error && <p className="text-sm text-red-600">{error}</p>}
           </div>

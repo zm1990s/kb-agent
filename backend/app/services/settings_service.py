@@ -787,3 +787,46 @@ async def get_case_default_workspace_id(session: AsyncSession) -> str | None:
 
 async def set_case_default_workspace_id(session: AsyncSession, workspace_id: str) -> None:
     await set_setting(session, CASE_DEFAULT_WORKSPACE_KEY, workspace_id.strip())
+
+
+# ── MCP Server 开关 ──────────────────────────────────────────────────────────
+# 管理员控制是否启用 MCP Streamable HTTP 服务；默认关闭，需主动开启。
+
+MCP_ENABLED_KEY = "mcp_enabled"
+
+
+async def get_mcp_enabled(session: AsyncSession) -> bool:
+    stored = await get_setting(session, MCP_ENABLED_KEY)
+    return stored == "true" if stored is not None else False
+
+
+async def set_mcp_enabled(session: AsyncSession, enabled: bool) -> None:
+    await set_setting(session, MCP_ENABLED_KEY, "true" if enabled else "false")
+
+MCP_DESCRIPTION_KEY = "mcp_description"
+
+MCP_DESCRIPTION_DEFAULT = (
+    "This MCP server provides access to Palo Alto Networks (PANW) product "
+    "documentation, security advisories, configuration guides, and technical resources.\n\n"
+    "Coverage:\n"
+    "- PAN-OS and Panorama: firewall configuration, security policies, threat prevention, NAT, VPN, HA\n"
+    "- Prisma Access / SASE: cloud-delivered security, GlobalProtect, remote access\n"
+    "- Prisma Cloud: CSPM, CWPP, CIEM, cloud workload protection\n"
+    "- Cortex XDR / XSIAM: endpoint protection, incident response, threat detection\n"
+    "- Strata Cloud Manager, AIOps, and partner integrations\n\n"
+    "Usage tips:\n"
+    "- Call list_workspaces first to see which product areas are available\n"
+    "- Use list_documents with keywords like 'PAN-OS upgrade', 'security profile', or 'API integration'\n"
+    "- Use get_document_text to analyze configuration steps or policy recommendations\n"
+    "- Use get_document_download_url to retrieve full release notes, datasheets, or admin guides\n\n"
+    "All document access is scoped to workspaces your API key owner belongs to."
+)
+
+
+async def get_mcp_description(session: AsyncSession) -> str:
+    stored = await get_setting(session, MCP_DESCRIPTION_KEY)
+    return stored if stored else MCP_DESCRIPTION_DEFAULT
+
+
+async def set_mcp_description(session: AsyncSession, description: str) -> None:
+    await set_setting(session, MCP_DESCRIPTION_KEY, description.strip())

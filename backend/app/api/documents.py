@@ -1,11 +1,14 @@
-"""文档路由。上传需管理员 + 空间成员；触发后台归类任务。"""
+"""Document routes. Upload requires admin + workspace member; triggers background classification."""
 
 import html as html_lib
+import logging
 import re
 import unicodedata
 import uuid
 from pathlib import PurePosixPath
 from urllib.parse import quote
+
+logger = logging.getLogger(__name__)
 
 import mammoth
 import markdown as md_lib
@@ -16,6 +19,7 @@ from fastapi import (
     File,
     Form,
     HTTPException,
+    Request,
     UploadFile,
     status,
 )
@@ -335,25 +339,34 @@ async def replace_doc(
 @router.get("/documents/{document_id}/download")
 async def download_document(
     document_id: uuid.UUID,
+    request: Request,
     background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> Response:
-    """下载原文。JWT + 空间成员校验（Q7）；强制 attachment + nosniff（SECURITY #5）。"""
+    """Download original file. JWT + workspace-member check; forces attachment + nosniff."""
     doc = await _get_doc_for_member(session, document_id, current_user)
     data = await get_storage().read_bytes(doc.storage_key)
 
-    async def _log_download() -> None:
-        async with SessionLocal() as s:
-            await record_event(
-                s,
-                action="download",
-                user_id=current_user.id,
-                workspace_id=doc.workspace_id,
-                meta={"document_id": str(document_id)},
-            )
+    # Only log on actual GET — FastAPI auto-generates HEAD from GET; recording on HEAD
+    # would create a duplicate event whenever a browser or download manager probes first.
+    if request.method == "GET":
+        logger.info(
+            "download doc_id=%s title=%r user=%s ws=%s",
+            document_id, doc.title, current_user.id, doc.workspace_id,
+        )
 
-    background_tasks.add_task(_log_download)
+        async def _log_download() -> None:
+            async with SessionLocal() as s:
+                await record_event(
+                    s,
+                    action="download",
+                    user_id=current_user.id,
+                    workspace_id=doc.workspace_id,
+                    meta={"document_id": str(document_id), "title": doc.title, "source": "web"},
+                )
+
+        background_tasks.add_task(_log_download)
     return Response(
         content=data,
         media_type=doc.mime_type,

@@ -34,6 +34,8 @@ from app.services.settings_service import (
     InvalidPromptError,
     get_case_default_workspace_id,
     get_chat_engine_backend,
+    get_mcp_description,
+    get_mcp_enabled,
     get_chat_file_retention_days,
     get_download_url_ttl_sec,
     get_engine_backend,
@@ -62,6 +64,8 @@ from app.services.settings_service import (
     rollback_prompt,
     set_case_default_workspace_id,
     set_chat_engine_backend,
+    set_mcp_description,
+    set_mcp_enabled,
     set_chat_file_retention_days,
     set_download_url_ttl_sec,
     set_engine_backend,
@@ -967,3 +971,56 @@ async def update_case_default_workspace(
         meta={"workspace_id": body.workspace_id},
     )
     return CaseWorkspaceOut(workspace_id=body.workspace_id, workspace_name=ws.name)
+
+
+# ── MCP Server 开关 ──────────────────────────────────────────────────────────
+
+class McpConfigOut(BaseModel):
+    mcp_enabled: bool
+    description: str
+
+
+class McpConfigIn(BaseModel):
+    mcp_enabled: bool | None = None
+    description: str | None = None
+
+
+@router.get("/mcp", response_model=McpConfigOut)
+async def get_mcp_config(
+    _admin: User = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+) -> McpConfigOut:
+    return McpConfigOut(
+        mcp_enabled=await get_mcp_enabled(session),
+        description=await get_mcp_description(session),
+    )
+
+
+@router.put("/mcp", response_model=McpConfigOut)
+async def update_mcp_config(
+    body: McpConfigIn,
+    admin: User = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+) -> McpConfigOut:
+    if body.mcp_enabled is not None:
+        await set_mcp_enabled(session, body.mcp_enabled)
+        logger.info("audit admin set_mcp_enabled admin=%s enabled=%s", admin.id, body.mcp_enabled)
+    if body.description is not None:
+        await set_mcp_description(session, body.description)
+        logger.info("audit admin set_mcp_description admin=%s", admin.id)
+    return McpConfigOut(
+        mcp_enabled=await get_mcp_enabled(session),
+        description=await get_mcp_description(session),
+    )
+
+
+@router.get("/mcp/status", response_model=McpConfigOut)
+async def get_mcp_status(
+    _user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> McpConfigOut:
+    """Public (any authenticated user) check whether MCP is enabled."""
+    return McpConfigOut(
+        mcp_enabled=await get_mcp_enabled(session),
+        description=await get_mcp_description(session),
+    )
