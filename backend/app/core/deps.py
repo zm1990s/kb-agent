@@ -15,7 +15,7 @@ _bearer = HTTPBearer(auto_error=False)
 
 _UNAUTHENTICATED = HTTPException(
     status_code=status.HTTP_401_UNAUTHORIZED,
-    detail="未认证或凭据无效",
+    detail="Not authenticated or invalid credentials",
     headers={"WWW-Authenticate": "Bearer"},
 )
 
@@ -50,11 +50,11 @@ require_auth = get_current_user
 
 
 async def require_admin(current_user: User = Depends(get_current_user)) -> User:
-    """要求全局管理员角色；非管理员返 403。"""
+    """Require global admin role; returns 403 for non-admins."""
     if current_user.role != "admin":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="需要管理员权限",
+            detail="Admin privileges required",
         )
     return current_user
 
@@ -78,6 +78,6 @@ async def require_ws_member(
     if not ok:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="无权访问该空间",
+            detail="Access denied: not a member of this workspace",
         )
     return current_user

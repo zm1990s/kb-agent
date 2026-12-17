@@ -748,3 +748,38 @@ async def get_case_default_workspace_id(session: AsyncSession) -> str | None:
 
 async def set_case_default_workspace_id(session: AsyncSession, workspace_id: str) -> None:
     await set_setting(session, CASE_DEFAULT_WORKSPACE_KEY, workspace_id.strip())
+
+
+# ── MCP Server 开关 ──────────────────────────────────────────────────────────
+# 管理员控制是否启用 MCP Streamable HTTP 服务；默认关闭，需主动开启。
+
+MCP_ENABLED_KEY = "mcp_enabled"
+
+
+async def get_mcp_enabled(session: AsyncSession) -> bool:
+    stored = await get_setting(session, MCP_ENABLED_KEY)
+    return stored == "true" if stored is not None else False
+
+
+async def set_mcp_enabled(session: AsyncSession, enabled: bool) -> None:
+    await set_setting(session, MCP_ENABLED_KEY, "true" if enabled else "false")
+
+MCP_DESCRIPTION_KEY = "mcp_description"
+
+MCP_DESCRIPTION_DEFAULT = (
+    "This MCP server provides access to a knowledge base of internal documents "
+    "and technical resources. Use list_workspaces to discover available knowledge "
+    "domains, then list_documents to search or browse. Call get_document_text to "
+    "read the extracted content, or get_document_download_url to obtain a 1-hour "
+    "download link for the original file. All access is scoped to the workspaces "
+    "your API key owner belongs to."
+)
+
+
+async def get_mcp_description(session: AsyncSession) -> str:
+    stored = await get_setting(session, MCP_DESCRIPTION_KEY)
+    return stored if stored else MCP_DESCRIPTION_DEFAULT
+
+
+async def set_mcp_description(session: AsyncSession, description: str) -> None:
+    await set_setting(session, MCP_DESCRIPTION_KEY, description.strip())

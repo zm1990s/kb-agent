@@ -181,13 +181,20 @@ export default function NavBar() {
               </svg>
             </button>
             {dropOpen && (
-              <div className="absolute right-0 top-full z-50 mt-1 w-40 rounded border border-gray-700 bg-gray-800 py-1 shadow-xl">
+              <div className="absolute right-0 top-full z-50 mt-1 w-44 rounded border border-gray-700 bg-gray-800 py-1 shadow-xl">
                 <Link
                   href="/account"
                   onClick={() => setDropOpen(false)}
                   className="block px-4 py-2 text-sm text-gray-200 hover:bg-white/10 hover:text-white"
                 >
                   {t("account")}
+                </Link>
+                <Link
+                  href="/account/api-keys"
+                  onClick={() => setDropOpen(false)}
+                  className="block px-4 py-2 text-sm text-gray-200 hover:bg-white/10 hover:text-white"
+                >
+                  {t("api_keys")}
                 </Link>
                 <div className="my-1 border-t border-gray-700" />
                 <button
@@ -261,6 +268,13 @@ export default function NavBar() {
               className="block rounded px-3 py-2 text-sm text-gray-200 hover:bg-white/10 hover:text-white"
             >
               {t("account")}
+            </Link>
+            <Link
+              href="/account/api-keys"
+              onClick={() => setMenuOpen(false)}
+              className="block rounded px-3 py-2 text-sm text-gray-200 hover:bg-white/10 hover:text-white"
+            >
+              {t("api_keys")}
             </Link>
             <button
               onClick={() => { logout(); setMenuOpen(false); }}
